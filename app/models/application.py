@@ -1,8 +1,5 @@
-
 from typing import Optional
-
 from sqlmodel import Field, SQLModel
-
 
 class Application(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -10,41 +7,31 @@ class Application(SQLModel, table=True):
     graduate_id: int = Field(foreign_key="graduate.id", index=True)
     cover_letter: str
     resume_text: str
-    state: str = "submitted"
+    state: str = "applied"
 
-    def transition(self, action: str) -> bool:
-        from app.models.states import get_state
+    # def __init__(self):
+    #     self.state = AppliedState()
 
-        current_state = get_state(self.state)
+    def review(self):
+        self.state.review(self)
 
-        if current_state is None:
-            return False
+    def shortlist(self):
+        self.state.shortlist(self)
 
-        return current_state.transition(self, action)
+    def interview(self):
+        self.state.interview(self)
 
-    def review(self) -> bool:
-        return self.transition("review")
+    def offer(self):
+        self.state.offer(self)
 
-    def shortlist(self) -> bool:
-        return self.transition("shortlist")
+    def accept_offer(self):
+        self.state.accept_offer(self)
 
-    def interview(self) -> bool:
-        return self.transition("interview")
+    def reject_offer(self):
+        self.state.reject_offer(self)
 
-    def offer(self) -> bool:
-        return self.transition("offer")
+    def reject(self):
+        self.state.reject(self)
 
-    def accept_offer(self) -> bool:
-        return self.transition("accept_offer")
-
-    def reject_offer(self) -> bool:
-        return self.transition("reject_offer")
-
-    def reject(self) -> bool:
-        return self.transition("reject")
-
-    def hire(self) -> bool:
-        return self.transition("hire")
-
-    def withdraw(self) -> bool:
-        return self.transition("withdraw")
+    def withdraw(self):
+        self.state.withdraw(self)
