@@ -1,13 +1,12 @@
-from fastapi import Form, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
-
+from fastapi import Request, status, Form
 from app.dependencies import SessionDep
-from app.repositories.user import UserRepository
+from . import router, templates
 from app.services.auth_service import AuthService
+from app.repositories.user import UserRepository
 from app.utilities.flash import flash
 from app.utilities.security import access_token_cookie_kwargs
-
-from . import router, templates
+from app.models.admin import Admin
 
 
 @router.get("/login", response_class=HTMLResponse)
@@ -27,9 +26,7 @@ async def login_action_ajax(
 ):
     user_repo = UserRepository(db)
     auth_service = AuthService(user_repo)
-
     access_token = auth_service.authenticate_user(username, password)
-
     if not access_token:
         flash(request, "Incorrect username or password", "danger")
         return RedirectResponse(
@@ -37,15 +34,19 @@ async def login_action_ajax(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
+    user = user_repo.get_by_username(username)
+    if user:
+        admin = db.get(Admin, user.id)
+    else:
+        admin = None
+    dest = "admin_home_view" if admin else "user_home_view"
     response = RedirectResponse(
-        url=request.url_for("user_home_view"),
+        url=request.url_for(dest),
         status_code=status.HTTP_303_SEE_OTHER,
     )
-
     response.set_cookie(
         key="access_token",
         value=access_token,
         **access_token_cookie_kwargs(),
     )
-
     return response
