@@ -22,14 +22,12 @@ def apply(
     user = get_user(graduate_id)
     if not user or user["role"] != "graduate":
         return {"ok": False, "error": "graduates only"}
-    # DEFECT: no programme eligibility check
 
     with Session(engine) as session:
         listing = session.get(Listing, listing_id)
         if listing is None:
             return {"ok": False, "error": "listing not found"}
 
-        # DEFECT: allows apply on pending / expired; external still creates a row
         resume = resume_text or user.get("resume_text") or ""
         application = Application(
             listing_id=listing_id,
@@ -62,7 +60,6 @@ def my_applications(graduate_id: int) -> list[dict[str, Any]]:
         results = []
         for row in rows:
             app = row.model_dump()
-            # DEFECT: graduate view sometimes uses flag-derived status, not column
             view = dict(app)
             view["status"] = derived_status_from_flags(app)
             results.append(view)
@@ -77,7 +74,6 @@ def listing_applicants(viewer_id: int, listing_id: int) -> dict[str, Any]:
         listing = session.get(Listing, listing_id)
         if listing is None:
             return {"ok": False, "error": "listing not found"}
-        # DEFECT (IDOR): ownership not checked for employers
         if viewer["role"] not in {"employer", "admin"}:
             return {"ok": False, "error": "forbidden"}
         rows = session.exec(
@@ -105,7 +101,6 @@ def transition_application(
     actor = get_user(actor_id)
     if not actor:
         return {"ok": False, "error": "unknown user"}
-    # DEFECT: admin may transition; any employer may transition any application
     if actor["role"] not in {"employer", "admin"}:
         return {"ok": False, "error": "forbidden"}
     if action not in ACTIONS:

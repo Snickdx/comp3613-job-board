@@ -19,7 +19,6 @@ def subscribe(graduate_id: int) -> dict[str, Any]:
     user = get_user(graduate_id)
     if not user or user["role"] != "graduate":
         return {"ok": False, "error": "graduates only"}
-    # DEFECT: no programme eligibility check
     with Session(engine) as session:
         existing = session.exec(
             select(Subscription).where(Subscription.graduate_id == graduate_id)
@@ -32,7 +31,6 @@ def subscribe(graduate_id: int) -> dict[str, Any]:
 
 def list_jobs_for_graduates() -> list[dict[str, Any]]:
     with Session(engine) as session:
-        # DEFECT: returns pending + expired listings
         rows = session.exec(select(Listing).order_by(Listing.id)).all()
         return [r.model_dump() for r in rows]
 
@@ -62,7 +60,6 @@ def submit_listing(
     if apply_mode == "external" and not external_url:
         return {"ok": False, "error": "external_url required"}
 
-    # DEFECT: published immediately (skip pending/admin)
     status = "published"
     with Session(engine) as session:
         listing = Listing(
@@ -92,7 +89,6 @@ def publish_listing(admin_id: int, listing_id: int) -> dict[str, Any]:
         listing.status = "published"
         session.add(listing)
         session.commit()
-    # DEFECT: publish does not notify subscribers
     return {"ok": True, "notified": False}
 
 
